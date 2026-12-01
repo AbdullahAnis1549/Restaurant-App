@@ -75,3 +75,9 @@ ADMIN_CRUD_VERIFICATION.md
 AUDIT_PROGRESS.md
 PROJECT_AUDIT.md
 scripts/browser/
+
+# Local setup notes and one-off project verification tools
+/FIREBASE_NOTIFICATIONS_SETUP.md
+/GOOGLE_SIGN_IN_SETUP.md
+/PAYMENT_FLOW_SETUP.md
+/scripts/

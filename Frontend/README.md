@@ -17,4 +17,4 @@ Build a phone-testing APK with `npx eas-cli@latest build --platform android --pr
 Register the actual signing certificate SHA-1 in your Android OAuth client.
 Native config plugins retain notification manifest overrides and scoped Stripe optional-Issuing compatibility rules for release builds.
 
-See the repository's Google, Firebase and payment setup guides. Stripe sandbox mode uses test cards only.
+Configure Google OAuth client IDs, Firebase client files and backend provider credentials for your deployment. Stripe sandbox mode uses test cards only.

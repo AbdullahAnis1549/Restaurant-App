@@ -22,11 +22,11 @@ React Native / Expo restaurant app with an Express and MongoDB backend.
 Use Node.js 24. Install each app with `npm ci --prefix Backend` and `npm ci --prefix Frontend`.
 Copy each application's `.env.example` into a private `.env` and configure your own credentials.
 Start the API with `npm run dev --prefix Backend` and Metro from Frontend with `npx expo start`.
-See [backend setup](Backend/README.md), [mobile setup](Frontend/README.md), [Google OAuth](GOOGLE_SIGN_IN_SETUP.md), [push notifications](FIREBASE_NOTIFICATIONS_SETUP.md), and [payments](PAYMENT_FLOW_SETUP.md).
+See [backend setup](Backend/README.md) and [mobile setup](Frontend/README.md).
 
 ## Verification
 
-Run `node scripts/verify-project.cjs` after installing both apps. Individual checks are in each package.json.
+Run `npm test --prefix Backend`, `npm test --prefix Frontend`, `npm run typecheck --prefix Frontend` and `npm run lint --prefix Frontend -- --quiet`. GitHub Actions runs these checks and the backend secret-pattern scan.
 Live diagnostic scripts are explicit opt-in commands; review their comments before running against a database.
 Native Google login, Firebase remote push and PaymentSheet need a suitable installed app build.
 

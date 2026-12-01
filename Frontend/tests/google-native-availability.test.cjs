@@ -1,0 +1,14 @@
+/* global __dirname */
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),ts=require('typescript');
+function environment(available){
+ let imports=0,signouts=0;const cache=new Map();
+ const vendor={GoogleSigninButton:Object.assign(()=>null,{Size:{Wide:1},Color:{Light:1}}),GoogleSignin:{configure(){},hasPlayServices:async()=>true,signIn:async()=>({type:'success',data:{idToken:'verified-provider-token'}}),signOut:async()=>{signouts++;}},isSuccessResponse:r=>r.type==='success',isErrorWithCode:()=>false,statusCodes:{}};
+ const native={TurboModuleRegistry:{get:()=>available?{}:null},Platform:{OS:'android'},StyleSheet:{create:x=>x},View:'View',Text:'Text',TouchableOpacity:'TouchableOpacity',ActivityIndicator:'ActivityIndicator'};
+ function load(file){if(cache.has(file))return cache.get(file);const module={exports:{}};cache.set(file,module.exports);const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+ const req=name=>{if(name==='react-native')return native;if(name==='expo-constants')return {__esModule:true,default:{executionEnvironment:'standalone',expoConfig:{extra:{googleSignIn:{webClientId:'test-web-client'}}}}};if(name==='@react-native-google-signin/google-signin'){imports++;if(!available)throw new Error('Native module RNGoogleSignin missing');return vendor;}if(name.startsWith('.')){const base=path.resolve(path.dirname(file),name);return load([base+'.ts',base+'.tsx'].find(p=>fs.existsSync(p)));}return require(name);};
+ vm.runInThisContext('(function(exports,require,module){'+code+'\n})',{filename:file})(module.exports,req,module);return module.exports;}
+ return {load:name=>load(path.join(__dirname,'../src',name)),imports:()=>imports,signouts:()=>signouts};
+}
+test('opening login without Google native module renders fallback without importing vendor SDK',()=>{const env=environment(false);const Button=env.load('Components/Common/GoogleAuthButton.native.tsx').default;assert.ok(Button({onPress(){}}));assert.equal(env.imports(),0);});
+test('sign-in and sign-out on Expo Go never import unavailable Google native code',async()=>{const env=environment(false),auth=env.load('services/googleAuth.native.ts');await assert.rejects(auth.signInWithGoogle(),/installed app build/);await auth.signOutGoogle();assert.equal(env.imports(),0);});
+test('installed Google native module keeps branded button, sign-in and sign-out functional',async()=>{const env=environment(true);const Button=env.load('Components/Common/GoogleAuthButton.native.tsx').default;assert.ok(Button({onPress(){}}));const auth=env.load('services/googleAuth.native.ts');assert.equal(await auth.signInWithGoogle(),'verified-provider-token');await auth.signOutGoogle();assert.equal(env.signouts(),1);assert.ok(env.imports()>=2);});

@@ -1,23 +1,43 @@
-# Restaurant App
+# Zaykora Restaurant Mobile App
 
-Restaurant ordering/customer-support platform. The repository uses separate application directories.
+React Native / Expo restaurant app with an Express and MongoDB backend.
 
-## Layout
+## Features
 
-- Backend/: Express/MongoDB REST APIs, Socket.IO chat, Firebase campaigns, authentication/security, checkout/delivery rules and backend tests.
-- Frontend/: React Native/Expo mobile application; its import will be added in a later commit. The existing local frontend has not been published by this restructuring.
-- .github/workflows/verify.yml: backend checks, with frontend checks enabled automatically when its source is imported.
+- Customer menu, categories, customisable dishes, cart and favourites with account sync.
+- Password login/reset, direct Google OAuth for Android/iOS, optional authenticator MFA.
+- Server-priced checkout, delivery rules, coupons, pickup and Stripe sandbox payments.
+- Customer/admin chat, notification inbox and targeted Firebase promotional pushes.
+- Admin management for dishes, categories, orders, branding and delivery settings.
+- Image delivery optimisation, authenticated APIs, admin permissions and private response filtering.
 
-## Backend
+## Repository layout
 
-From Backend/, run npm ci, configure a private .env using .env.example, then npm run dev. Run npm test and npm run security:secrets -- --self-test for verification. See Backend/README.md for credential, seed and operational details.
+- `Frontend/`: Expo mobile app, native plugins and frontend regression tests.
+- `Backend/`: API, database models, integrations, diagnostic scripts and backend tests.
+- `.github/workflows/verify.yml`: backend/frontend tests, typecheck, lint and secret-pattern scan.
 
-## Hosting
+## Local setup
 
-For a repository import into Vercel, the backend Root Directory is Backend. The current Node entry point and continuous campaign worker still require the Vercel execution-model adaptation described in Backend/README.md. This repository change does not deploy the application.
+Use Node.js 24. Install each app with `npm ci --prefix Backend` and `npm ci --prefix Frontend`.
+Copy each application's `.env.example` into a private `.env` and configure your own credentials.
+Start the API with `npm run dev --prefix Backend` and Metro from Frontend with `npx expo start`.
+See [backend setup](Backend/README.md), [mobile setup](Frontend/README.md), [Google OAuth](GOOGLE_SIGN_IN_SETUP.md), [push notifications](FIREBASE_NOTIFICATIONS_SETUP.md), and [payments](PAYMENT_FLOW_SETUP.md).
+
+## Verification
+
+Run `node scripts/verify-project.cjs` after installing both apps. Individual checks are in each package.json.
+Live diagnostic scripts are explicit opt-in commands; review their comments before running against a database.
+Native Google login, Firebase remote push and PaymentSheet need a suitable installed app build.
+
+## Configuration and publishing
+
+Backend hosting root directory: `Backend`. Runtime database initialization supports the Vercel app entrypoint.
+Standalone hosting also starts the socket server and campaign worker; confirm realtime transport support with the chosen host.
+The app includes EAS development, preview APK and production profiles. Public Expo project/OAuth IDs in build configuration are identifiers, not private credentials; use your own project when reusing this code.
+Stripe defaults to test mode. Do not use real card details in the portfolio demo.
 
 ## Confidential files
 
-Environment files, Firebase private service accounts/client config files, signing keys, database exports/backups, local reports, build output and dependency folders are excluded. Copy safe examples and supply your own private runtime configuration; never paste private credentials into issues, screenshots or commits.
-
-Existing backend commits are preserved. This layout change is a normal commit, not a history rewrite or force push.
+Real environment files, Firebase service-account/client files, signing credentials, database backups, dependency folders, APK/IPA outputs and local diagnostic reports are ignored.
+Only sanitized env templates belong in Git. Put backend secrets in hosting environment variables, never in the app bundle.

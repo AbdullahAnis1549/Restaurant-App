@@ -53,3 +53,25 @@ portfolio-screenshots/
 *DIAGNOSTIC.json
 Backend/check_orders.js
 /package-lock.json
+
+# Local developer tools, diagnostics and distributable binaries
+.claude/
+.kilo/
+.kilocode/
+.codex/
+AGENTS.md
+*.apk
+*.aab
+*.ipa
+*.hprof
+*.jks
+*.keystore
+*.bson
+*.bson.gz
+*.archive
+*.dump
+.expo-image-review-detail.png
+ADMIN_CRUD_VERIFICATION.md
+AUDIT_PROGRESS.md
+PROJECT_AUDIT.md
+scripts/browser/

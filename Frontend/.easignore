@@ -1,0 +1,20 @@
+node_modules/
+.expo/
+dist/
+web-build/
+android/
+ios/
+.env
+.env.*
+*.log
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+**/secrets/
+**/firebase-admin*.json
+**/*service-account*.json
+# Firebase client configs must reach native EAS builds.
+!google-services.json
+!GoogleService-Info.plist

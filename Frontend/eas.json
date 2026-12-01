@@ -1,0 +1,34 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://restaurant-app-backend-theta.vercel.app/api",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "732310493482-hd4bog47m8eup7531s4k6jtnfj3ttk0i.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "732310493482-g4pl3scueeha059h2qsafj7pfvldt8hg.apps.googleusercontent.com"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://restaurant-app-backend-theta.vercel.app/api",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "732310493482-hd4bog47m8eup7531s4k6jtnfj3ttk0i.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "732310493482-g4pl3scueeha059h2qsafj7pfvldt8hg.apps.googleusercontent.com"
+      }
+    },
+    "production": {
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

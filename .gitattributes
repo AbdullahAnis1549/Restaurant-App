@@ -1,0 +1,3 @@
+# Count the application's authored TypeScript sources in GitHub language statistics.
+Frontend/**/*.ts linguist-detectable=true linguist-vendored=false linguist-generated=false
+Frontend/**/*.tsx linguist-detectable=true linguist-vendored=false linguist-generated=false

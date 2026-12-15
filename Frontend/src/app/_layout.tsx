@@ -1,6 +1,7 @@
 import {fetchRestaurantSettings} from '../store/slices/settingsSlice';
 import RestaurantSettingsSync from '../Components/Common/RestaurantSettingsSync';
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
 import { ActivityIndicator, Platform, StatusBar, View } from 'react-native';
 import { Stack, usePathname } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,9 +15,21 @@ import FloatingChat from '../Components/Common/FloatingChat';
 import Bottombar from '../Components/Bottombar';
 import NoInternetNotice from '../Components/Common/NoInternetNotice';
 
+// Register before React renders so native startup does not reveal an intermediate frame.
+if (Platform.OS !== 'web') {
+  void SplashScreen.preventAutoHideAsync().catch(() => {});
+  SplashScreen.setOptions({ duration: 250, fade: true });
+}
+
 function AppInitializer({ children }: { children: React.ReactNode }) {
   const dispatch = useAppDispatch();
   const initialized = useAppSelector(state => state.auth.initialized);
+  const splashDismissed = useRef(false);
+  const onInitialLayout = useCallback(() => {
+    if (Platform.OS === 'web' || !initialized || splashDismissed.current) return;
+    splashDismissed.current = true;
+    void SplashScreen.hideAsync().catch(() => {});
+  }, [initialized]);
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -36,8 +49,11 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
     void dispatch(initializeSession());
   }, [dispatch]);
 
-  if (!initialized) return <View style={{ flex: 1, backgroundColor: '#0A0907', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#F5C66B" accessibilityLabel="Restoring session" /></View>;
-  return <>{children}</>;
+  if (!initialized) {
+    if (Platform.OS !== 'web') return null;
+    return <View style={{ flex: 1, backgroundColor: '#0A0907', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#F5C66B" accessibilityLabel="Restoring session" /></View>;
+  }
+  return <View style={{ flex: 1, backgroundColor: '#0A0907' }} onLayout={onInitialLayout}>{children}</View>;
 }
 
 function MainLayout() {

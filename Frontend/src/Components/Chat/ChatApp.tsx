@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, AppState, FlatList, KeyboardAvoidingView, Image, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { io, Socket } from 'socket.io-client';
-import { API_BASE_URL } from '../../services/api';
+import { api } from '../../services/api';
 import { useAppSelector } from '../../store';
 type Message = { _id: string; customer: string; sender: 'user' | 'admin'; text: string; createdAt: string; readAt: string | null };
 type Chat = { _id: string; name: string; unread: number; lastText: string; updatedAt: string };
@@ -17,15 +16,15 @@ export default function ChatApp({ admin = false }: { admin?: boolean }) {
  const [messages, setMessages] = useState<Message[]>([]), [draft, setDraft] = useState('');
  const [filter, setFilter] = useState('All'), [search, setSearch] = useState('');
  const [connected, setConnected] = useState(false), [loading, setLoading] = useState(false), [sending, setSending] = useState(false), [older, setOlder] = useState(false), [error, setError] = useState('');
- const socket = useRef<Socket | null>(null), list = useRef<FlatList<Message>>(null), active = useRef<string | null>(null), visible = useRef(AppState.currentState === 'active');
+ const list = useRef<FlatList<Message>>(null), active = useRef<string | null>(null), visible = useRef(AppState.currentState === 'active');
  const customerId = admin ? selected?._id : user?.id;
  useEffect(() => { active.current = customerId || null; }, [customerId]);
- const request = useCallback((event: string, data: object): Promise<Reply> => new Promise((resolve, reject) => {
-  if (!socket.current?.connected) return reject(new Error('Chat disconnected. Reconnecting...'));
-  socket.current.timeout(12000).emit(event, data, (err: Error | null, result: Reply) => {
-   if (err || !result?.ok) reject(new Error(result?.error || 'Request timed out. Please try again.')); else resolve(result);
-  });
- }), []);
+ const request = useCallback(async (event: string, data: object): Promise<Reply> => {
+  const response = await api.post<Reply>('/chat/' + event.replace('chat:', ''), data);
+  if (!response.data.ok) throw new Error(response.data.error || 'Unable to update chat. Please try again.');
+  setConnected(true);
+  return response.data;
+ }, []);
  const refreshChats = useCallback(() => { if (admin) request('chat:list', {}).then(r => setChats(r.chats || [])).catch(e => setError(e.message)); }, [admin, request]);
  const markRead = useCallback((items: Message[], id: string) => {
   if (!visible.current) return;
@@ -48,24 +47,31 @@ export default function ChatApp({ admin = false }: { admin?: boolean }) {
  }, [request, markRead]);
  useEffect(() => {
   if (!token || (admin && user?.role !== 'admin')) return;
-  const client = io(API_BASE_URL!.replace(/\/api\/?$/, ''), { auth: { token }, autoConnect: false }); socket.current = client;
-  client.on('connect', () => { setConnected(true); setError(''); refreshChats(); if (active.current) void load(active.current); });
-  client.on('disconnect', () => setConnected(false));
-  client.on('connect_error', e => { setConnected(false); setError(e.message); });
-  client.on('chat:message', (message: Message) => {
-   refreshChats();
-   if (String(message.customer) === active.current) {
-    setMessages(prev => prev.some(m => m._id === message._id) ? prev : [...prev, message]); markRead([message], message.customer);
-   }
-  });
-  client.on('chat:read', (receipt: { customerId: string; sender: string; through: string; readAt: string }) => {
-   refreshChats(); if (receipt.customerId === active.current) setMessages(prev => prev.map(m => m.sender === receipt.sender && m._id <= receipt.through ? { ...m, readAt: receipt.readAt } : m));
-  });
-  const subscription = AppState.addEventListener('change', state => { visible.current = state === 'active'; if (state === 'active' && client.connected) { refreshChats(); if (active.current) void load(active.current); } });
-  client.connect();
-  return () => { subscription.remove(); client.disconnect(); socket.current = null; };
- }, [token, admin, user?.role, refreshChats, load, markRead]);
- useEffect(() => { if (customerId && socket.current?.connected) void load(customerId); }, [customerId, load]);
+  let stopped = false, busy = false;
+  const sync = async () => {
+   if (stopped || busy || !visible.current) return;
+   busy = true;
+   try {
+    if (admin) { const result = await request('chat:list', {}); if (!stopped) setChats(result.chats || []); }
+    const id = active.current;
+    if (id) {
+     const result = await request('chat:history', { customerId: id });
+     if (!stopped && active.current === id) {
+      const items = result.messages || [];
+      setOlder(items.length === 60);
+      setMessages(previous => [...previous.filter(m => !items.some(item => item._id === m._id)), ...items].sort((a,b) => a._id.localeCompare(b._id)));
+      markRead(items, id);
+     }
+    }
+    if (!stopped) { setConnected(true); setError(''); }
+   } catch (e) { if (!stopped) { setConnected(false); setError((e as Error).message); } }
+   finally { busy = false; }
+  };
+  const subscription = AppState.addEventListener('change', state => { visible.current = state === 'active'; if (visible.current) void sync(); });
+  const interval = setInterval(() => { void sync(); }, 15000);
+  void sync();
+  return () => { stopped = true; clearInterval(interval); subscription.remove(); };
+ }, [token, admin, user?.role, customerId, request, markRead]);
  const send = async () => {
   const text = draft.trim(); if (!text || !customerId || sending) return;
   setSending(true); setError('');
@@ -118,7 +124,7 @@ export default function ChatApp({ admin = false }: { admin?: boolean }) {
     {showChat && <View style={styles.conversation}>
      <View style={styles.header}>
       <TouchableOpacity style={styles.iconButton} accessibilityLabel={admin ? 'Back to conversations' : 'Back to restaurant'} onPress={goBack}><Ionicons name="arrow-back" size={21} color="#F5C66B" /></TouchableOpacity>
-      <View style={styles.headerAvatar}><Ionicons name={admin && selected ? 'person-outline' : 'restaurant-outline'} color="#F5C66B" size={23} /></View>
+      <View style={styles.headerAvatar}>{admin && selected ? <Ionicons name="person-outline" color="#F5C66B" size={23} /> : <Image source={require('../../../assets/images/Logo.png')} style={{ width: 42, height: 42 }} resizeMode="contain" />}</View>
       <View style={styles.grow}><Text style={styles.eyebrow}>{admin ? 'GUEST CONVERSATION' : brand+' guest care'}</Text><Text numberOfLines={1} style={styles.title}>{admin ? selected?.name || 'Customer support' : 'Restaurant support'}</Text><View style={styles.statusRow}><View style={[styles.statusDot, !connected && styles.offlineDot]} /><Text numberOfLines={1} style={styles.sub}>{connected ? (admin ? 'Connected to support inbox' : 'Connected to our team') : 'Reconnecting...'}</Text></View></View>
      </View>
      {!admin || selected ? <>
@@ -136,14 +142,14 @@ export default function ChatApp({ admin = false }: { admin?: boolean }) {
        }}
       />
       <View style={styles.composerArea}>
-       {!!error && <View style={styles.error}><Ionicons name="alert-circle-outline" size={18} color="#FFBBAD" /><Text style={styles.errorText}>{error}</Text><TouchableOpacity accessibilityLabel="Retry connection" onPress={() => { socket.current?.connect(); refreshChats(); if (customerId) void load(customerId); }}><Text style={styles.retryText}>Retry</Text></TouchableOpacity></View>}
+       {!!error && <View style={styles.error}><Ionicons name="alert-circle-outline" size={18} color="#FFBBAD" /><Text style={styles.errorText}>{error}</Text><TouchableOpacity accessibilityLabel="Retry connection" onPress={() => { refreshChats(); if (customerId) void load(customerId); }}><Text style={styles.retryText}>Retry</Text></TouchableOpacity></View>}
        <View style={styles.composer}><View style={styles.inputWrap}><TextInput style={styles.input} placeholder={admin ? 'Write a reply...' : 'Write your message...'} placeholderTextColor="#A6977D" multiline maxLength={4000} value={draft} onChangeText={setDraft} accessibilityLabel="Message" /></View><TouchableOpacity accessibilityRole="button" accessibilityLabel="Send message" disabled={!connected || !draft.trim() || sending} onPress={() => void send()} style={[styles.send, (!connected || !draft.trim() || sending) && styles.sendDisabled]}>{sending ? <ActivityIndicator color="#17120A" /> : <Ionicons name="send" size={20} color="#17120A" />}</TouchableOpacity></View>
        <Text style={styles.composerHint}>{admin ? 'Thoughtful replies. Happier guests.' : 'A direct conversation with the restaurant team.'}</Text>
       </View>
      </> : <View style={styles.center}><View style={styles.heroIcon}><Ionicons name="chatbubbles-outline" size={38} color="#F5C66B" /></View><Text style={styles.eyebrow}>THE PERSONAL SIDE OF SERVICE</Text><Text style={styles.emptyTitle}>Every conversation matters</Text><Text style={styles.emptyText}>Select a guest from the inbox to read their messages and send a reply.</Text></View>}
     </View>}
    </View>
-   {!!error && admin && !selected && <View style={styles.inboxError}><Text style={styles.errorText}>{error}</Text><TouchableOpacity onPress={() => { socket.current?.connect(); refreshChats(); }}><Text style={styles.retryText}>Retry</Text></TouchableOpacity></View>}
+   {!!error && admin && !selected && <View style={styles.inboxError}><Text style={styles.errorText}>{error}</Text><TouchableOpacity onPress={() => { refreshChats(); }}><Text style={styles.retryText}>Retry</Text></TouchableOpacity></View>}
   </KeyboardAvoidingView>
  );
 }

@@ -1,3 +1,4 @@
+import chatRoutes from './routes/chatRoutes.js';
 import { initializeRuntime } from './config/runtime.js';
 import mongoose from 'mongoose';
 import { responsePrivacy } from './utils/responsePrivacy.js';
@@ -102,6 +103,7 @@ app.use('/api/payment', paymentRoutes);
 app.use('/api/settings', settingRoutes);
 app.use('/api/promos', promoRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/chat', chatRoutes);
 
 // Error Middlewares
 app.use(notFound);

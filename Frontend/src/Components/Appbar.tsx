@@ -22,7 +22,7 @@ export default function Appbar() {
         activeOpacity={0.8}
         onPress={() => router.push('/')}
       >
-        {settings?.logo?<AppImage size="logo" source={{uri:settings.logo}} variants={settings.logoVariants} style={styles.logo}/>:<View style={[styles.logo,{alignItems:'center',justifyContent:'center'}]}><Ionicons name="restaurant-outline" size={23} color="#F5C66B"/></View>}
+        <AppImage size="logo" source={require('../../assets/images/Logo.png')} contentFit="contain" style={styles.logo}/>
         <View style={styles.brandTextWrapper}>
           <Text numberOfLines={1} style={styles.title}>{settings?.restaurantName || 'Restaurant'}</Text>
           <Text style={styles.tagline}>GOOD FOOD • GREAT MOOD</Text>

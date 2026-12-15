@@ -1,36 +1,39 @@
 {
   "expo": {
-    "name": "Frontend",
+    "name": "Zaykora",
     "slug": "Frontend",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/branding/icon.png",
     "scheme": "frontend",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/branding/icon.png"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/images/branding/adaptive-foreground.png",
+        "backgroundColor": "#0A0907"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/branding/favicon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#0A0907",
+          "image": "./assets/images/branding/splash-logo.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#0A0907",
+            "image": "./assets/images/branding/splash-logo.png"
+          }
         }
       ],
       "expo-image",
@@ -58,6 +61,7 @@
         "projectId": "7e9cde3e-1a72-486a-ac50-abd1b0d8e75b"
       }
     },
-    "owner": "abdullah-anis"
+    "owner": "abdullah-anis",
+    "backgroundColor": "#0A0907"
   }
 }
